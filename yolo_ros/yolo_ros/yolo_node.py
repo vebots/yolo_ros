@@ -90,6 +90,10 @@ class YoloNode(LifecycleNode):
         self.declare_parameter("ensemble_mask_threshold", 0.5)
         self.declare_parameter("ensemble_model_threshold", 0.05)
 
+        # as_server のとき、自分の namespace に加えてここに並べた namespace でも同じ predict サービスを出す
+        # ("/yolo_branch_right" や "/a,/b")。1 プロセスを複数の呼び出し元で共用するときに使う
+        self.declare_parameter("alias_namespaces", "")
+
         self.type_to_model = {"YOLO": YOLO, "World": YOLOWorld, "YOLOE": YOLOE}
 
     def on_configure(self, state: LifecycleState) -> TransitionCallbackReturn:
@@ -189,6 +193,16 @@ class YoloNode(LifecycleNode):
             .double_value
         )
 
+        # 別名の namespace は絶対名にそろえる ("yolo_branch_right" -> "/yolo_branch_right")
+        alias_namespaces = (
+            self.get_parameter("alias_namespaces").get_parameter_value().string_value
+        )
+        self.alias_namespaces = [
+            "/" + ns.strip().strip("/")
+            for ns in alias_namespaces.split(",")
+            if ns.strip().strip("/")
+        ]
+
         # ros params
         self.enable = self.get_parameter("enable").get_parameter_value().bool_value
         self.reliability = (
@@ -284,6 +298,26 @@ class YoloNode(LifecycleNode):
             self._predict_multiple_srv = self.create_service(
                 PredictMultiple, "yolo/predict_multiple", self.predict_multiple_cb
             )
+
+            # 別名の namespace でも同じサービスを出す (処理は同じプロセスで 1 つずつ)
+            self._alias_srvs = []
+            for ns in self.alias_namespaces:
+                self._alias_srvs.append(
+                    self.create_service(
+                        PredictSingle, f"{ns}/yolo/predict_single", self.predict_single_cb
+                    )
+                )
+                self._alias_srvs.append(
+                    self.create_service(
+                        PredictMultiple,
+                        f"{ns}/yolo/predict_multiple",
+                        self.predict_multiple_cb,
+                    )
+                )
+            if self.alias_namespaces:
+                self.get_logger().info(
+                    f"Also serving under namespaces: {self.alias_namespaces}"
+                )
             self.get_logger().info("Running as server, services ready")
         else:
             # image subscription
@@ -323,6 +357,10 @@ class YoloNode(LifecycleNode):
 
             self.destroy_service(self._predict_multiple_srv)
             self._predict_multiple_srv = None
+
+            for srv in self._alias_srvs:
+                self.destroy_service(srv)
+            self._alias_srvs = []
         else:
             self.destroy_subscription(self._sub)
             self._sub = None

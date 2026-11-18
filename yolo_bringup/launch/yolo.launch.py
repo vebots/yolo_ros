@@ -279,6 +279,13 @@ def generate_launch_description():
             description="Namespace for the nodes",
         )
 
+        alias_namespaces = LaunchConfiguration("alias_namespaces")
+        alias_namespaces_cmd = DeclareLaunchArgument(
+            "alias_namespaces",
+            default_value="",
+            description="Extra namespaces under which the predict services are also offered when as_server (comma-separated, e.g. '/yolo_branch_right')",
+        )
+
         use_debug = LaunchConfiguration("use_debug")
         use_debug_cmd = DeclareLaunchArgument(
             "use_debug",
@@ -330,6 +337,7 @@ def generate_launch_description():
                     "ensemble_mask_threshold": ensemble_mask_threshold,
                     "ensemble_model_threshold": ensemble_model_threshold,
                     "model_imgsz": ParameterValue(model_imgsz, value_type=str),
+                    "alias_namespaces": ParameterValue(alias_namespaces, value_type=str),
                 }
             ],
             remappings=[("image_raw", input_image_topic)],
@@ -416,6 +424,7 @@ def generate_launch_description():
             depth_image_units_divisor_cmd,
             maximum_detection_threshold_cmd,
             namespace_cmd,
+            alias_namespaces_cmd,
             use_debug_cmd,
             yolo_node_cmd,
             tracking_node_cmd,

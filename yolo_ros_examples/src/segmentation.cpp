@@ -2,7 +2,11 @@
 #include <yolo_msgs/srv/predict_single.hpp>
 #include <std_srvs/srv/trigger.hpp>
 #include <rclcpp/rclcpp.hpp>
-#include <cv_bridge/cv_bridge.h>
+#if __has_include(<cv_bridge/cv_bridge.hpp>)
+#include <cv_bridge/cv_bridge.hpp>  // Jazzy
+#else
+#include <cv_bridge/cv_bridge.h>  // Humble
+#endif
 #include <opencv2/opencv.hpp>
 #include <sensor_msgs/msg/image.hpp>
 #include <yolo_ros_utils/yolo_ros_utils.hpp>

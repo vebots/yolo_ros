@@ -6,7 +6,11 @@
 #include <yolo_msgs/msg/detection_array.hpp>
 #include <opencv2/opencv.hpp>
 #include <sensor_msgs/msg/image.hpp>
-#include <cv_bridge/cv_bridge.h>
+#if __has_include(<cv_bridge/cv_bridge.hpp>)
+#include <cv_bridge/cv_bridge.hpp>  // Jazzy
+#else
+#include <cv_bridge/cv_bridge.h>  // Humble
+#endif
 #include <vector>
 
 namespace yolo_ros_utils
